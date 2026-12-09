@@ -27,4 +27,6 @@ BEGIN
     END IF;
 END//
 
-DELIMITER;
+DELIMITER ;
+
+INSERT INTO users (username, password) VALUES ('syahdan', '12345678');
