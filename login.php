@@ -1,3 +1,12 @@
+<?php
+include "connection.php";
+
+if (isset($_SESSION['user'])) {
+    header("Location: admin.php");
+    exit;
+}
+?>
+
 <!DOCTYPE html>
 <html>
 
@@ -36,7 +45,7 @@
                                 placeholder="Username" />
 
                             <input
-                                type="password"
+                                type="text"
                                 id="pass"
                                 name="pass"
                                 class="form-control my-4 py-2 rounded-4"
@@ -80,36 +89,34 @@
     </script>
 
     <?php
-    $username = "admin";
-    $password = "123456";
+    if ($_SERVER['REQUEST_METHOD'] == "POST") {
+        $user = $_POST['user'] ?? "";
+        $pass = $_POST['pass'] ?? "";
 
-    if ($_SERVER["REQUEST_METHOD"] == "POST") {
-        // capture request body
-        $input_username = $_POST['user'] ?? "";
-        $input_password = $_POST['pass'] ?? "";
-
-        echo "{";
-        foreach ($_POST as $key => $val) {
-            echo "\"" . $key . "\"" . ":" . "\"" . $val . "\"" . ",";
-        }
-        echo "}";
-
-        // validation at server side for mitigating user from editing javascript / client side validator
-        if ($input_username == "") {
-            echo "Username tidak boleh kosong";
+        if ($user === "" || $pass === "") {
+            header("Location: login.php?error=empty");
             exit;
         }
 
-        if ($input_password == "") {
-            echo "Password tidak boleh kosong";
+        $stmt = $connection->prepare("SELECT * FROM users WHERE username = ? AND password = ?");
+        $stmt->bind_param("ss", $user, $pass);
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+
+        $stmt->close();
+        $connection->close();
+
+        if (!empty($row)) {
+            $_SESSION['user'] = $row['username'];
+            header("Location: admin.php");
             exit;
         }
 
-        if ($input_username == $username && $input_password == $password)
-            echo "Username dan password benar";
-        else
-            echo "Username dan password salah";
-    };
+        header("Location: login.php?error=1");
+        exit;
+    }
     ?>
 </body>
 
